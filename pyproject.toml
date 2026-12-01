@@ -50,6 +50,19 @@ exclude = [
   "test_*.json",
 ]
 
+[tool.hatch.build.targets.sdist.hooks.custom]
+require-runtime-dependencies = true
+dependencyGroup = "less_than_zero"
+filestemAppend = "_less_than_zero"
+logicalPath = "path_sync._internal.header"
+logicalPathImport = "zero_3rdparty.sections"
+
+[tool.uv.dependency-groups]
+less_than_zero = { requires-python = ">=3.14" }
+
+[tool.ty.src]
+exclude = ["hatch_build.py", "scripts/less_than_zero.py"]
+
 [tool.pkg-ext]
 tag_prefix = "v"
 max_bump_type = "minor"
@@ -132,6 +145,8 @@ docs = [
 # === DO_NOT_EDIT: path-sync release ===
 release = ["pkg-ext"]
 # === OK_EDIT: path-sync release ===
+less_than_zero = ["astToolkit>=0.14.3", "ruff>=0.14"]
+
 # === DO_NOT_EDIT: path-sync wheel ===
 [tool.hatch.build.targets.wheel]
 exclude = [
