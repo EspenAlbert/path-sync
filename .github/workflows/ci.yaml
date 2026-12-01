@@ -94,6 +94,19 @@ jobs:
       - run: just pkg-pre-commit
 # === OK_EDIT: path-sync jobs ===
   # Repo-specific jobs: add YAML here (same 2-space indent as pre_job, lint, etc.).
+  less-than-zero:
+    needs: pre_job
+    if: needs.pre_job.outputs.should_skip != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: just build
+      - name: Show the packaged module and check that the import is gone
+        run: |
+          unzip -p dist/*.whl path_sync/_internal/header.py | tee header_packaged.py
+          grep -q "class CommentConfig" header_packaged.py
+          ! grep zero_3rdparty header_packaged.py
 
 # === DO_NOT_EDIT: path-sync jobs ===
 # === OK_EDIT: path-sync jobs ===

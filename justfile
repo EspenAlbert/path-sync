@@ -3,6 +3,9 @@
 # Custom variables and setup
 REPO_URL := "https://github.com/EspenAlbert/path-sync"
 
+# The custom `build` recipe, at the end, overrides `build` in the `standard` section.
+set allow-duplicate-recipes
+
 
 # === DO_NOT_EDIT: path-sync standard ===
 pre-push: lint fmt-check test vulture
@@ -95,3 +98,7 @@ secrets-history:
 # === OK_EDIT: path-sync secrets-check ===
 
 # Custom recipes below
+
+# astToolkit, in the less_than_zero dependency group, requires Python 3.14.
+build:
+  uv build --python '>=3.14'
