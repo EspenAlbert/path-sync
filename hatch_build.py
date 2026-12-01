@@ -19,9 +19,12 @@ class LessThanZero(BuildHookInterface):
         from scripts.less_than_zero import writeLessThanZero
 
         logicalPath: str = self.config["logicalPath"]
-        pathFilename: Path = writeLessThanZero(
+        self.pathFilename: Path = writeLessThanZero(
             logicalPath, self.config["logicalPathImport"], self.config["filestemAppend"]
         )
-        relativePathFilename: str = logicalPath.replace(".", "/") + pathFilename.suffix
+        relativePathFilename: str = logicalPath.replace(".", "/") + self.pathFilename.suffix
         self.build_config.target_config["exclude"].append("/" + relativePathFilename)
-        build_data["force_include"][str(pathFilename)] = relativePathFilename
+        build_data["force_include"][str(self.pathFilename)] = relativePathFilename
+
+    def finalize(self, _version: str, _build_data: dict[str, Any], _artifact_path: str) -> None:
+        self.pathFilename.unlink()
