@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from operator import attrgetter
 from pathlib import Path
 
 import pytest
@@ -88,7 +89,7 @@ def test_validation_rejects_duplicate_group():
 
 def _load(tmp_path: Path, config_yaml: str) -> SrcConfig:
     config_path = tmp_path / "test.src.yaml"
-    config_path.write_text(config_yaml)
+    config_path.write_text(config_yaml, encoding="utf-8")
     return load_yaml_model(config_path, SrcConfig)
 
 
@@ -102,7 +103,7 @@ def _load(tmp_path: Path, config_yaml: str) -> SrcConfig:
         pytest.param("pr_defaults", PRDefaults(), id="pr_defaults"),
     ],
 )
-def test_null_src_config_field_loads_as_default(tmp_path: Path, field: str, default: object):
+def test_null_src_config_field_loads_as_default(tmp_path: Path, field: str, default: object) -> None:
     config = _load(tmp_path, f"name: t\n{field}:\n")
     assert getattr(config, field) == default
 
@@ -115,7 +116,7 @@ def test_null_src_config_field_loads_as_default(tmp_path: Path, field: str, defa
         pytest.param("skip_file_patterns", set(), id="skip_file_patterns"),
     ],
 )
-def test_null_destination_field_loads_as_default(tmp_path: Path, field: str, default: object):
+def test_null_destination_field_loads_as_default(tmp_path: Path, field: str, default: object) -> None:
     config = _load(tmp_path, f"name: t\ndestinations:\n  - name: d\n    dest_path_relative: ../d\n    {field}:\n")
     assert getattr(config.destinations[0], field) == default
 
@@ -129,7 +130,7 @@ def test_null_destination_field_loads_as_default(tmp_path: Path, field: str, def
         pytest.param("exclude_file_patterns", set(), id="exclude_file_patterns"),
     ],
 )
-def test_null_path_mapping_field_loads_as_default(tmp_path: Path, field: str, default: object):
+def test_null_path_mapping_field_loads_as_default(tmp_path: Path, field: str, default: object) -> None:
     config = _load(tmp_path, f"name: t\npaths:\n  - src_path: a.txt\n    {field}:\n")
     assert getattr(config.paths[0], field) == default
 
@@ -139,58 +140,62 @@ def test_null_path_mapping_field_loads_as_default(tmp_path: Path, field: str, de
     [
         pytest.param(
             "name: t\nauto_merge:\n  method:\n",
-            lambda c: c.auto_merge.method,
+            attrgetter("auto_merge.method"),
             MergeMethod.MERGE,
-            id="auto_merge.method",
+            id="auto_merge_method",
         ),
         pytest.param(
             "name: t\nheader_config:\n  comment_prefixes:\n",
-            lambda c: c.header_config.comment_prefixes,
+            attrgetter("header_config.comment_prefixes"),
             {},
-            id="header_config.comment_prefixes",
+            id="header_config_comment_prefixes",
         ),
         pytest.param(
             "name: t\nheader_config:\n  comment_suffixes:\n",
-            lambda c: c.header_config.comment_suffixes,
+            attrgetter("header_config.comment_suffixes"),
             {},
-            id="header_config.comment_suffixes",
+            id="header_config_comment_suffixes",
         ),
         pytest.param(
             "name: t\npr_defaults:\n  labels:\n",
-            lambda c: c.pr_defaults.labels,
+            attrgetter("pr_defaults.labels"),
             [],
-            id="pr_defaults.labels",
+            id="pr_defaults_labels",
         ),
         pytest.param(
             "name: t\npr_defaults:\n  title:\n",
-            lambda c: c.pr_defaults.title,
+            attrgetter("pr_defaults.title"),
             PRDefaults().title,
-            id="pr_defaults.title",
+            id="pr_defaults_title",
         ),
         pytest.param(
             "name: t\nverify:\n  on_fail:\n",
-            lambda c: c.verify.on_fail,
+            attrgetter("verify.on_fail"),
             OnFailStrategy.WARN,
-            id="verify.on_fail",
+            id="verify_on_fail",
         ),
         pytest.param(
             "name: t\nverify:\n  steps:\n",
-            lambda c: c.verify.steps,
+            attrgetter("verify.steps"),
             [],
-            id="verify.steps",
-        ),
-        pytest.param(
-            "name: t\nverify:\n  steps:\n    - run: just fmt\n      commit:\n        message: m\n        add_paths:\n",
-            lambda c: c.verify.steps[0].commit.add_paths,
-            ["."],
-            id="verify.steps.commit.add_paths",
+            id="verify_steps",
         ),
     ],
 )
 def test_null_nested_field_loads_as_default(
     tmp_path: Path, config_yaml: str, get_value: Callable[[SrcConfig], object], default: object
-):
+) -> None:
     assert get_value(_load(tmp_path, config_yaml)) == default
+
+
+def test_null_commit_add_paths(tmp_path: Path) -> None:
+    config = _load(
+        tmp_path,
+        "name: t\nverify:\n  steps:\n    - run: just fmt\n      commit:\n        message: m\n        add_paths:\n",
+    )
+    assert config.verify is not None
+    assert config.verify.steps[0].commit is not None
+    assert config.verify.steps[0].commit.add_paths == ["."]
 
 
 @pytest.mark.parametrize(
@@ -205,7 +210,7 @@ def test_null_nested_field_loads_as_default(
         ),
     ],
 )
-def test_null_required_field_still_errors(tmp_path: Path, config_yaml: str):
+def test_null_required_field_still_errors(tmp_path: Path, config_yaml: str) -> None:
     with pytest.raises(ValueError, match="Input should be a valid string"):
         _load(tmp_path, config_yaml)
 

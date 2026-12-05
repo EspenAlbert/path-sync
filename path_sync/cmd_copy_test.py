@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from git import Repo
+from typer.testing import CliRunner
 
 from path_sync._internal import git_ops
 from path_sync._internal.cmd_copy import (
@@ -25,9 +26,41 @@ from path_sync._internal.models import (
     VerifyStep,
 )
 from path_sync._internal.repo_utils import ensure_repo
+from path_sync._internal.typer_app import app
 from path_sync._internal.verify import VerifyStatus, run_verify_steps
 
 CONFIG_NAME = "test-config"
+
+
+@pytest.mark.parametrize(
+    "config_yaml",
+    [
+        pytest.param("name: empty\ndestinations:\n", id="null"),
+        pytest.param("name: empty\ndestinations: []\n", id="empty"),
+        pytest.param("name: empty\n", id="omitted"),
+    ],
+)
+@pytest.mark.parametrize("options", [[], ["--detailed-exit-code"]], ids=["normal", "detailed"])
+def test_copy_empty_destinations(tmp_repo: Path, config_yaml: str, options: list[str]) -> None:
+    config_path = tmp_repo / "empty.src.yaml"
+    config_path.write_text(config_yaml, encoding="utf-8")
+    result = CliRunner().invoke(
+        app,
+        [
+            "copy",
+            "--config-path",
+            str(config_path),
+            "--src-root",
+            str(tmp_repo),
+            "--local",
+            "--no-checkout",
+            "--no-prompt",
+            "--skip-orphan-cleanup",
+            *options,
+        ],
+    )
+    assert result.exit_code == 0, (result.output, result.exception)
+    assert config_path.read_text(encoding="utf-8") == config_yaml
 
 
 def _make_dest(**kwargs) -> Destination:
